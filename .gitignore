@@ -1,0 +1,9 @@
+target/
+out/
+.idea/
+*.iml
+.DS_Store
+*.class
+transacoes.txt
+transacoes.txt.*
+.env
