@@ -77,34 +77,60 @@ function pedirExclusao(item, centavos) {
     remover.showModal();
 }
 
+let transacoes = [];
+function atualizarMeses() {
+    const seletor = el('mes');
+    const anterior = seletor.value;
+    const meses = new Set(transacoes.map(item => item.data.slice(0, 7)));
+    seletor.replaceChildren(new Option('Todos os meses', ''));
+    const nomes = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+        'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    for (const chave of [...meses].sort().reverse()) {
+        const [ano, mes] = chave.split('-');
+        seletor.add(new Option(nomes[Number(mes) - 1] + ' de ' + ano, chave));
+    }
+    seletor.value = meses.has(anterior) ? anterior : '';
+}
+
+function filtrar() {
+    const mes = el('mes').value;
+    const busca = el('busca').value.trim().toLowerCase();
+    const itens = transacoes.filter(t =>
+        (!mes || t.data.slice(0, 7) === mes) && t.categoria.toLowerCase().includes(busca));
+    el('lista').replaceChildren();
+    graficos(itens);
+    let receitas = 0n, despesas = 0n;
+    for (const item of itens) {
+        const centavos = BigInt(item.valor.replace('.', ''));
+        const entrada = item.tipo === 'RECEITA';
+        if (entrada) receitas += centavos;
+        else despesas += centavos;
+        el('lista').append(linha(item, entrada ? centavos : -centavos));
+    }
+    el('receitas').textContent = reais(receitas);
+    el('despesas').textContent = reais(despesas);
+    el('saldo').textContent = reais(receitas - despesas);
+    el('estado').textContent = itens.length ? '' : 'Nenhuma transação encontrada.';
+}
+
 async function carregar() {
     const atual = ++consulta;
-    graficos([]);
-    const filtros = new URLSearchParams({categoria:el('busca').value});
-    if (el('mes').value) filtros.set('mes', el('mes').value);
     el('estado').textContent = 'Carregando…';
-    el('lista').replaceChildren();
-    for (const id of ['receitas','despesas','saldo']) el(id).textContent = '—';
     try {
-        const resposta = await requisicao(api + '?' + filtros);
+        const resposta = await requisicao(api);
         if (!resposta.ok) throw Error();
         const itens = await resposta.json();
         if (atual !== consulta) return;
-        graficos(itens);
-        let receitas = 0n, despesas = 0n;
-        for (const item of itens) {
-            const centavos = BigInt(item.valor.replace('.', ''));
-            const entrada = item.tipo === 'RECEITA';
-            if (entrada) receitas += centavos;
-            else despesas += centavos;
-            el('lista').append(linha(item, entrada ? centavos : -centavos));
-        }
-        el('receitas').textContent = reais(receitas);
-        el('despesas').textContent = reais(despesas);
-        el('saldo').textContent = reais(receitas - despesas);
-        el('estado').textContent = itens.length ? '' : 'Nenhuma transação encontrada.';
+        transacoes = itens;
+        atualizarMeses();
+        filtrar();
+        return true;
     } catch {
-        if (atual === consulta) el('estado').textContent = 'Erro ao consultar o extrato. Verifique a conexão.';
+        if (atual === consulta) {
+            transacoes = [];
+            filtrar();
+            el('estado').textContent = 'Erro ao consultar o extrato. Verifique a conexão.';
+        }
     }
 }
 
@@ -128,10 +154,10 @@ form.onsubmit = async event => {
 };
 el('novo').onclick = () => abrir();
 el('cancelar').onclick = () => modal.close();
-el('mes').onchange = el('busca').oninput = carregar;
+el('mes').onchange = el('busca').oninput = filtrar;
 el('limpar').onclick = () => {
     el('mes').value = el('busca').value = '';
-    carregar();
+    filtrar();
 };
 const cores = ['#126851','#e49350','#7088cb','#a36598','#90b995','#ac704e'];
 
@@ -162,7 +188,7 @@ function graficos(itens) {
         botao.title = reais(valor);
         botao.onclick = () => {
             el('busca').value = nome;
-            carregar();
+            filtrar();
         };
         el('legenda').append(botao);
     }
@@ -185,7 +211,7 @@ function graficos(itens) {
             barra.setAttribute('aria-label', tipo + ' ' + reais(valor));
             botao.append(barra);
         }
-        botao.onclick = () => { el('mes').value = mes; carregar(); };
+        botao.onclick = () => { el('mes').value = mes; filtrar(); };
         el('barras').append(botao);
     }
     if (!meses.size) el('barras').textContent = 'Sem movimentações';
