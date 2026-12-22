@@ -17,8 +17,18 @@ public final class FinanTrackService {
     }
 
     public void adicionarTransacao(String descricao, BigDecimal valor, String tipo, String categoria) throws IOException {
+        adicionar(new Transacao(descricao, valor, tipo, categoria));
+    }
+
+    public List<Transacao> porMes(java.time.YearMonth mes) {
+        return transacoes.stream()
+                .filter(t -> t.data() != null && java.time.YearMonth.from(t.data()).equals(mes))
+                .toList();
+    }
+
+    public void adicionar(Transacao item) throws IOException {
         List<Transacao> novas = new ArrayList<>(transacoes);
-        novas.add(new Transacao(descricao, valor, tipo, categoria));
+        novas.add(item);
         persistir(novas);
     }
 
@@ -43,8 +53,13 @@ public final class FinanTrackService {
 
     public boolean editarTransacao(int indice, String descricao, BigDecimal valor, String tipo, String categoria) throws IOException {
         if (!indiceValido(indice)) return false;
+        return editar(indice, new Transacao(descricao, valor, tipo, categoria, transacoes.get(indice).data()));
+    }
+
+    public boolean editar(int indice, Transacao item) throws IOException {
+        if (!indiceValido(indice)) return false;
         List<Transacao> novas = new ArrayList<>(transacoes);
-        novas.set(indice, new Transacao(descricao, valor, tipo, categoria));
+        novas.set(indice, item);
         persistir(novas);
         return true;
     }

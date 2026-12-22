@@ -1,6 +1,6 @@
 # FinanTrack
 
-FinanTrack is a lightweight personal finance manager built with Java 21. It runs in the terminal and helps users record, organize and review income and expenses without relying on an external database.
+FinanTrack is a lightweight personal finance manager built with Java 21. Choose between a standalone console and a local Spring Boot dashboard backed by PostgreSQL.
 
 ## Features
 
@@ -35,6 +35,7 @@ Alternatively, open the Maven project in IntelliJ IDEA and run `com.fintrack.Mai
 5 - Buscar por categoria
 6 - Excluir transação
 7 - Editar transação
+8 - Extrato mensal
 
 ==== SALDO ====
 Total de receitas: R$ 2100,00
@@ -65,14 +66,35 @@ The GitHub Actions workflow runs the suite and packages the application using Ma
 
 ## Data and limitations
 
-Data is stored in `transacoes.txt` in the working directory. This file is excluded from version control. Base64 protects delimiters in text fields; it is **not encryption**. The application is intended for local, single-user use. Compatibility with transaction files from earlier versions is not guaranteed, and no database or web interface is included yet.
+Data is stored in `transacoes.txt` in the working directory. This file is excluded from version control. Base64 protects delimiters in text fields; it is **not encryption**. The application is intended for local, single-user use. The console reads previous four-field records as undated. These count towards the overall balance only until edited. Enter dates as YYYY-MM-DD and months as YYYY-MM.
 
-## Roadmap
+## Web dashboard
 
-- Transaction dates and monthly filtering
-- PostgreSQL persistence
-- Spring Boot REST API
-- Web interface
+Install PostgreSQL and create a dedicated user and database. For example, in psql as an administrator:
+
+```sql
+CREATE ROLE finantrack LOGIN;
+\password finantrack
+CREATE DATABASE finantrack OWNER finantrack;
+```
+
+After building with Maven, run in Bash:
+
+```bash
+read -rsp 'Database password: ' DB_PASSWORD
+export DB_PASSWORD
+java -jar target/finantrack-1.0.0-web.jar
+```
+
+Open http://127.0.0.1:8080. The table is created automatically. Override DB_USER and DB_URL for other PostgreSQL settings. The dashboard starts with a separate database and does not import or modify console files. Keep the service on loopback for single-user use. There is no authentication.
+
+Use GET /api/transacoes?mes=2026-12&categoria=mercado (both filters optional), POST /api/transacoes, PUT /api/transacoes/{id} or DELETE /api/transacoes/{id}. Example JSON for POST and PUT:
+
+```json
+{"descricao":"Pão","valor":"8.50","tipo":"DESPESA","categoria":"Mercado","data":"2026-12-01"}
+```
+
+Use RECEITA for income. Amounts are decimal strings. Filtered totals are calculated in integer cents. Run `mvn test` for API tests using H2 in PostgreSQL mode.
 
 ## Project background
 

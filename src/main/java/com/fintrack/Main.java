@@ -1,5 +1,6 @@
 package com.fintrack;
 
+import java.time.*;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Path;
@@ -24,6 +25,7 @@ public final class Main {
                         5 - Buscar por categoria
                         6 - Excluir transação
                         7 - Editar transação
+                        8 - Extrato mensal
                         Escolha uma opção:""");
                 if (!scanner.hasNextLine()) break;
                 String opcao = scanner.nextLine().trim();
@@ -40,10 +42,21 @@ public final class Main {
                         case "4" -> { System.out.println("Encerrando FINANTRACK..."); return; }
                         case "5" -> listar(service.buscarPorCategoria(lerTexto(scanner, "Categoria:")));
                         case "6", "7" -> alterar(scanner, service, opcao.equals("7"));
+                        case "8" -> {
+                            var mes = YearMonth.parse(lerTexto(scanner, "Mês (AAAA-MM):"));
+                            var itens = service.porMes(mes);
+                            listar(itens);
+                            var saldo = itens.stream()
+                                    .map(t -> t.tipo().equals("RECEITA") ? t.valor() : t.valor().negate())
+                                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+                            System.out.printf(PT_BR, "Saldo do mês: R$ %.2f%n", saldo);
+                        }
                         default -> System.out.println("Opção inválida. Tente novamente.");
                     }
                 } catch (IOException e) {
                     System.err.println("Não foi possível salvar: " + e.getMessage());
+                } catch (DateTimeException e) {
+                    System.err.println("Data ou mês inválido.");
                 } catch (IllegalArgumentException e) {
                     System.err.println(e.getMessage());
                 } catch (java.util.NoSuchElementException e) {
@@ -61,7 +74,7 @@ public final class Main {
         BigDecimal valor = lerValor(scanner);
         String tipo = lerTipo(scanner);
         String categoria = lerTexto(scanner, "Categoria:");
-        service.adicionarTransacao(descricao, valor, tipo, categoria);
+        service.adicionar(new Transacao(descricao, valor, tipo, categoria, lerData(scanner, LocalDate.now())));
         System.out.println("Transação cadastrada com sucesso!");
     }
 
@@ -86,7 +99,8 @@ public final class Main {
             BigDecimal valor = lerValor(scanner);
             String tipo = lerTipo(scanner);
             String categoria = lerTexto(scanner, "Nova categoria:");
-            service.editarTransacao(indice, descricao, valor, tipo, categoria);
+            service.editar(indice, new Transacao(descricao, valor, tipo, categoria,
+                    lerData(scanner, transacoes.get(indice).data())));
             System.out.println("Transação editada com sucesso!");
         } else {
             System.out.println("Tem certeza que deseja excluir? (S/N)");
@@ -99,12 +113,26 @@ public final class Main {
         }
     }
 
+    private static LocalDate lerData(Scanner scanner, LocalDate atual) {
+        while (true) {
+            System.out.println("Data AAAA-MM-DD (Enter mantém " + (atual == null ? "sem data" : atual) + "):");
+            String entrada = scanner.nextLine().trim();
+            if (entrada.isEmpty()) return atual;
+            try {
+                return LocalDate.parse(entrada);
+            } catch (DateTimeException e) {
+                System.out.println("Data inválida.");
+            }
+        }
+    }
+
     private static void listar(List<Transacao> transacoes) {
         if (transacoes.isEmpty()) System.out.println("Nenhuma transação encontrada.");
         for (int i = 0; i < transacoes.size(); i++) {
             Transacao t = transacoes.get(i);
-            System.out.printf(PT_BR, "%d - %s | R$ %.2f | %s | %s%n",
-                    i + 1, t.descricao(), t.valor(), t.tipo(), t.categoria());
+            System.out.printf(PT_BR, "%d - %s | R$ %.2f | %s | %s | %s%n",
+                    i + 1, t.descricao(), t.valor(), t.tipo(), t.categoria(),
+                    t.data() == null ? "sem data" : t.data());
         }
     }
 

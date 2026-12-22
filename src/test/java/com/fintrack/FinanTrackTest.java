@@ -42,6 +42,16 @@ public final class FinanTrackTest {
                 throw new AssertionError("Mutable list returned");
             } catch (UnsupportedOperationException expected) { checks++; }
 
+            Files.writeString(file, "QQ==|3.00|RECEITA|Qg==");
+            var historico = new FinanTrackService(storage);
+            var mes = java.time.YearMonth.of(2024, 2);
+            var item = new Transacao("Teste", money("2"), "DESPESA", "C", mes.atEndOfMonth());
+            historico.adicionar(item);
+            equal(new FinanTrackService(storage).porMes(mes), java.util.List.of(item));
+            equal(historico.porMes(mes.plusYears(1)).size(), 0);
+            equal(historico.calcularSaldo(), money("1.00"));
+            equal(storage.carregar().get(0).data() == null, true);
+
             Path broken = temp.resolve("broken.txt");
             Files.writeString(broken, "invalid content");
             try {

@@ -1,0 +1,24 @@
+* { box-sizing:border-box }
+body { background:#f3f6f5; color:#173932; font:16px system-ui; margin:0 }
+main { max-width:1020px; margin:auto; padding:24px }
+header,.linha,.filtros { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+header { justify-content:space-between; border-bottom:1px solid #cfddd8; padding-bottom:22px; font-size:22px }
+.filtros { align-items:end }
+button,input,select { padding:11px 14px; font:inherit; border-radius:9px; border:1px solid #ccdad5; background:white }
+button { cursor:pointer; background:#116651; color:white; border-color:transparent; font-weight:600 }
+button:hover { filter:brightness(.9) }
+.leve,.linha button { background:#e3eee9; color:#184839 }
+label { display:grid; gap:6px; font-size:14px }
+section { display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:15px; margin:26px 0 }
+article,.linha,dialog { background:white; padding:20px; border:0; border-radius:16px; color:inherit }
+article:first-child { background:#123e35; color:white }
+b { display:block; margin-top:10px; font-size:26px; overflow-wrap:anywhere }
+#receitas,.RECEITA { color:#087654 }
+#despesas,.DESPESA,[role=alert] { color:#b23824 }
+.linha { margin-bottom:8px }
+.linha div { flex:1 1 200px; overflow-wrap:anywhere }
+small { display:block; color:#516961; margin-top:5px }
+dialog { width:min(400px,94vw) }
+dialog::backdrop { background:#09282180 }
+form label { margin:12px 0 }
+input,select { min-width:0; width:100% }

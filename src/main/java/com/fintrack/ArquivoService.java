@@ -25,10 +25,11 @@ public final class ArquivoService {
             if (registro.isBlank()) continue;
             try {
                 String[] campos = registro.split("\\|", -1);
-                if (campos.length != 4) throw new IllegalArgumentException("Registro inválido.");
+                if (campos.length != 4 && campos.length != 5) throw new IllegalArgumentException("Registro inválido.");
                 transacoes.add(new Transacao(decodificar(campos[0]), new BigDecimal(campos[1]),
-                        campos[2], decodificar(campos[3])));
-            } catch (IllegalArgumentException e) {
+                        campos[2], decodificar(campos[3]),
+                        campos.length == 4 ? null : java.time.LocalDate.parse(campos[4])));
+            } catch (IllegalArgumentException | java.time.DateTimeException e) {
                 throw new IOException("Registro inválido na linha " + linha + ". Arquivo preservado.", e);
             }
         }
@@ -39,7 +40,8 @@ public final class ArquivoService {
         Files.createDirectories(arquivo.getParent());
         List<String> linhas = transacoes.stream()
                 .map(t -> codificar(t.descricao()) + "|" + t.valor().toPlainString() + "|" +
-                        t.tipo() + "|" + codificar(t.categoria()))
+                        t.tipo() + "|" + codificar(t.categoria()) +
+                        (t.data() == null ? "" : "|" + t.data()))
                 .toList();
         Path temporario = Files.createTempFile(arquivo.getParent(), "transacoes.txt.", ".tmp");
         try {

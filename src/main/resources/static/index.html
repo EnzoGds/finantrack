@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinanTrack · Extrato</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+<main>
+<header><strong>◩ FinanTrack</strong><button id="novo">+ Nova transação</button></header>
+<h1>Visão geral</h1>
+<div class="filtros">
+<label>Mês<input type="month" id="mes"></label>
+<label>Categoria<input type="search" placeholder="Buscar categoria" id="busca"></label>
+<button class="leve" id="limpar">Limpar filtros</button>
+</div>
+<section>
+<article>Saldo<b id="saldo">—</b></article>
+<article>Receitas<b id="receitas">—</b></article>
+<article>Despesas<b id="despesas">—</b></article>
+</section>
+<h2>Extrato</h2>
+<p role="status" id="estado"></p>
+<div id="lista"></div>
+<dialog>
+<form>
+<h2>Nova transação</h2>
+<label>Descrição<input name="descricao" required maxlength="200"></label>
+<label>Valor (R$)<input name="valor" inputmode="decimal" placeholder="0,00" required pattern="[0-9]{1,13}([.,][0-9]{1,2})?"></label>
+<label>Tipo<select name="tipo"><option>DESPESA</option><option>RECEITA</option></select></label>
+<label>Categoria<input name="categoria" required maxlength="80"></label>
+<label>Data<input name="data" type="date" required min="0001-01-01" max="9999-12-31"></label>
+<p role="alert"></p>
+<button type="button" class="leve" id="cancelar">Cancelar</button>
+<button id="salvar">Salvar</button>
+</form>
+</dialog>
+</main>
+</html>

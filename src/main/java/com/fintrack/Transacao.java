@@ -6,7 +6,11 @@ import java.util.Locale;
 import java.util.Objects;
 
 /** An immutable, validated financial transaction. */
-public record Transacao(String descricao, BigDecimal valor, String tipo, String categoria) {
+public record Transacao(String descricao, BigDecimal valor, String tipo, String categoria, java.time.LocalDate data) {
+    public Transacao(String descricao, BigDecimal valor, String tipo, String categoria) {
+        this(descricao, valor, tipo, categoria, java.time.LocalDate.now());
+    }
+
     public Transacao {
         descricao = textoObrigatorio(descricao, "Descrição");
         categoria = textoObrigatorio(categoria, "Categoria");
