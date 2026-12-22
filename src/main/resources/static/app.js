@@ -45,7 +45,7 @@ function linha(item, centavos) {
     excluir.onclick = async () => {
         if (!confirm('Excluir ' + item.descricao + '?')) return;
         try {
-            const resposta = await fetch(api + '/' + item.id, {method:'DELETE'});
+            const resposta = await requisicao(api + '/' + item.id, {method:'DELETE'});
             if (!resposta.ok) throw Error();
             carregar();
         } catch {
@@ -58,16 +58,18 @@ function linha(item, centavos) {
 
 async function carregar() {
     const atual = ++consulta;
+    graficos([]);
     const filtros = new URLSearchParams({categoria:el('busca').value});
     if (el('mes').value) filtros.set('mes', el('mes').value);
     el('estado').textContent = 'Carregando…';
     el('lista').replaceChildren();
     for (const id of ['receitas','despesas','saldo']) el(id).textContent = '—';
     try {
-        const resposta = await fetch(api + '?' + filtros);
+        const resposta = await requisicao(api + '?' + filtros);
         if (!resposta.ok) throw Error();
         const itens = await resposta.json();
         if (atual !== consulta) return;
+        graficos(itens);
         let receitas = 0n, despesas = 0n;
         for (const item of itens) {
             const centavos = BigInt(item.valor.replace('.', ''));
@@ -89,7 +91,7 @@ form.onsubmit = async event => {
     event.preventDefault();
     el('salvar').disabled = true;
     try {
-        const resposta = await fetch(editando ? api + '/' + editando : api, {
+        const resposta = await requisicao(editando ? api + '/' + editando : api, {
             method: editando ? 'PUT' : 'POST',
             headers: {'Content-Type':'application/json'},
             body: JSON.stringify(Object.fromEntries(new FormData(form)))
@@ -109,5 +111,76 @@ el('mes').onchange = el('busca').oninput = carregar;
 el('limpar').onclick = () => {
     el('mes').value = el('busca').value = '';
     carregar();
+};
+const cores = ['#126851','#e49350','#7088cb','#a36598','#90b995','#ac704e'];
+
+function graficos(itens) {
+    const categorias = new Map(), meses = new Map();
+    let total = 0n;
+    for (const t of itens) {
+        const valor = BigInt(t.valor.replace('.', ''));
+        const mes = t.data.slice(0,7);
+        if (!meses.has(mes)) meses.set(mes, {RECEITA:0n, DESPESA:0n});
+        meses.get(mes)[t.tipo] += valor;
+        if (t.tipo === 'DESPESA') {
+            total += valor;
+            categorias.set(t.categoria, (categorias.get(t.categoria) || 0n) + valor);
+        }
+    }
+    let inicio = 0;
+    const segmentos = [];
+    el('legenda').replaceChildren();
+    for (const [nome, valor] of [...categorias].sort((a,b)=>Number(b[1]-a[1]))) {
+        const cor = cores[segmentos.length % cores.length];
+        const parte = Number(valor) / Number(total) * 100;
+        segmentos.push(cor + ' ' + inicio + '% ' + (inicio + parte) + '%');
+        inicio += parte;
+        const botao = document.createElement('button');
+        botao.style.borderLeft = '5px solid ' + cor;
+        botao.textContent = nome + ' · ' + parte.toFixed(1).replace('.',',') + '%';
+        botao.title = reais(valor);
+        botao.onclick = () => {
+            el('busca').value = nome;
+            carregar();
+        };
+        el('legenda').append(botao);
+    }
+    el('anel').style.background = total ? 'conic-gradient(' + segmentos.join(',') + ')' : '#eef2ef';
+    el('anel').textContent = total ? reais(total) : 'Sem gastos';
+    el('barras').replaceChildren();
+    let maior = 1n;
+    for (const grupo of meses.values()) {
+        for (const n of Object.values(grupo)) if (n > maior) maior = n;
+    }
+    for (const mes of [...meses.keys()].sort()) {
+        const botao = document.createElement('button');
+        botao.textContent = mes.split('-').reverse().join('/');
+        for (const tipo of ['RECEITA','DESPESA']) {
+            const valor = meses.get(mes)[tipo];
+            const barra = document.createElement('span');
+            barra.textContent = reais(valor);
+            barra.className = tipo;
+            barra.style.setProperty('--parte', Number(valor) / Number(maior) * 100 + '%');
+            barra.setAttribute('aria-label', tipo + ' ' + reais(valor));
+            botao.append(barra);
+        }
+        botao.onclick = () => { el('mes').value = mes; carregar(); };
+        el('barras').append(botao);
+    }
+    if (!meses.size) el('barras').textContent = 'Sem movimentações';
+}
+
+async function requisicao(url, opcoes = {}) {
+    if (opcoes.method) {
+        const {token} = await (await fetch('/csrf')).json();
+        opcoes.headers = {...opcoes.headers, 'X-CSRF-TOKEN':token};
+    }
+    const resposta = await fetch(url, opcoes);
+    if ([401,403].includes(resposta.status)) location.replace('/entrar.html');
+    return resposta;
+}
+el('sair').onclick = async () => {
+    await requisicao('/logout', {method:'POST'});
+    location.replace('/entrar.html');
 };
 carregar();

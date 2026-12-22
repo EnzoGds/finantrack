@@ -11,7 +11,7 @@ button:hover { filter:brightness(.9) }
 label { display:grid; gap:6px; font-size:14px }
 section { display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:15px; margin:26px 0 }
 article,.linha,dialog { background:white; padding:20px; border:0; border-radius:16px; color:inherit }
-article:first-child { background:#123e35; color:white }
+section article:first-child { background:#123e35; color:white }
 b { display:block; margin-top:10px; font-size:26px; overflow-wrap:anywhere }
 #receitas,.RECEITA { color:#087654 }
 #despesas,.DESPESA,[role=alert] { color:#b23824 }
@@ -22,3 +22,19 @@ dialog { width:min(400px,94vw) }
 dialog::backdrop { background:#09282180 }
 form label { margin:12px 0 }
 input,select { min-width:0; width:100% }
+.graficos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:16px }
+.graficos h2 { margin:0; font-size:19px }
+.pizza { display:flex; flex-wrap:wrap; align-items:center; gap:16px; margin-top:22px }
+#anel { width:156px; height:156px; border-radius:50%; display:grid; place-items:center; position:relative; isolation:isolate; font-size:13px; font-weight:700; text-align:center; overflow-wrap:anywhere; padding:24px }
+#anel:before { content:''; position:absolute; inset:17px; background:white; border-radius:50%; z-index:-1 }
+#legenda { flex:1 1 150px }
+#legenda,#barras { max-height:200px; overflow:auto }
+.graficos button { display:block; width:100%; text-align:left; font-size:14px; padding:6px; margin:5px 0; background:#f7faf8; color:#163e36; overflow-wrap:anywhere }
+#barras { margin-top:10px }
+#barras button { display:grid; grid-template-columns:70px 1fr; align-items:center }
+#barras span { grid-column:2; padding:2px 6px; background:linear-gradient(to right,var(--cor) var(--parte), transparent var(--parte)); font-size:12px }
+.RECEITA { --cor:#b6ead4 }
+.DESPESA { --cor:#ffd6be }
+header button { font-size:15px }
+small[hidden] { display:none }
+@media(max-width:500px) { main {padding:14px} section {gap:8px} article {padding:15px} }

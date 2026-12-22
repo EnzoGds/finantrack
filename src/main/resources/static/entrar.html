@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinanTrack · Acesso</title>
+<link rel="stylesheet" href="style.css">
+<main style="max-width:460px;margin:6vh auto">
+<strong>◩ FinanTrack</strong>
+<article>
+<h1>Entrar</h1>
+<p role="status"></p>
+<form action="/login" method="post">
+<input type="hidden" name="_csrf">
+<label>Usuário<input name="username" required autocomplete="username" pattern="[a-zA-Z0-9_.\-]{3,40}"></label>
+<label>Senha<input name="password" required type="password" autocomplete="current-password"></label>
+<small hidden>Use 3 a 40 letras sem acento, números, ponto, hífen ou sublinhado no usuário. Senha com pelo menos 10 caracteres e até 72 bytes.</small>
+<button disabled>Entrar</button>
+<button class="leve" type="button">Criar conta</button>
+</form>
+</article>
+</main>
+<script>
+const form = document.querySelector('form');
+const msg = document.querySelector('p');
+const enviar = form.querySelector('button');
+const trocar = form.querySelector('.leve');
+const dica = form.querySelector('small');
+msg.textContent = ({erro:'Usuário ou senha incorretos.', criada:'Conta criada. Entre com sua senha.',
+    invalido:'Confira as regras de cadastro.', ocupado:'Escolha outro nome de usuário.'})[location.search.slice(1)] || '';
+function modo(cadastro) {
+    form.action = cadastro ? '/cadastro' : '/login';
+    form.elements.password.autocomplete = cadastro ? 'new-password' : 'current-password';
+    form.elements.password.minLength = cadastro ? 10 : 1;
+    enviar.textContent = document.querySelector('h1').textContent = cadastro ? 'Criar conta' : 'Entrar';
+    trocar.textContent = cadastro ? 'Já tenho conta' : 'Criar conta';
+    dica.hidden = !cadastro;
+}
+modo(['?ocupado','?invalido'].includes(location.search));
+trocar.onclick = () => { modo(dica.hidden); msg.textContent = ''; };
+fetch('/csrf').then(r=>r.json()).then(data=>{
+    form.elements._csrf.value = data.token;
+    enviar.disabled = false;
+}).catch(()=>msg.textContent='Atualize a página para tentar novamente.');
+</script>
+</html>

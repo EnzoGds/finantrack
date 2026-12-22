@@ -1,6 +1,7 @@
 package com.fintrack.web;
 
 import com.fintrack.Transacao;
+import java.security.Principal;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.*;
@@ -33,14 +34,15 @@ public class TransacoesController {
     public record Linha(long id, String descricao, String valor, String tipo, String categoria, LocalDate data) {}
 
     @GetMapping
-    public List<Linha> listar(@RequestParam(required = false) String mes,
+    public List<Linha> listar(Principal conta, @RequestParam(required = false) String mes,
                               @RequestParam(defaultValue = "") String categoria) {
-        String sql = "SELECT * FROM transacoes";
+        String sql = "SELECT * FROM transacoes WHERE usuario=?";
         List<Object> args = new ArrayList<>();
+        args.add(conta.getName());
         if (mes != null) {
             var periodo = YearMonth.parse(mes);
             if (periodo.getYear() < 1 || periodo.getYear() > 9999) throw new IllegalArgumentException();
-            sql += " WHERE data BETWEEN ? AND ?";
+            sql += " AND data BETWEEN ? AND ?";
             args.add(periodo.atDay(1));
             args.add(periodo.atEndOfMonth());
         }
@@ -54,24 +56,24 @@ public class TransacoesController {
 
     @PostMapping(consumes = "application/json")
     @ResponseStatus(HttpStatus.CREATED)
-    public void criar(@RequestBody Entrada entrada) {
+    public void criar(Principal conta, @RequestBody Entrada entrada) {
         var t = entrada.validar();
-        db.update("INSERT INTO transacoes (descricao, valor, tipo, categoria, data) VALUES (?, ?, ?, ?, ?)",
-                t.descricao(), t.valor(), t.tipo(), t.categoria(), t.data());
+        db.update("INSERT INTO transacoes (descricao, valor, tipo, categoria, data, usuario) VALUES (?, ?, ?, ?, ?, ?)",
+                t.descricao(), t.valor(), t.tipo(), t.categoria(), t.data(), conta.getName());
     }
 
     @PutMapping(value = "/{id}", consumes = "application/json")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void editar(@PathVariable long id, @RequestBody Entrada entrada) {
+    public void editar(Principal conta, @PathVariable long id, @RequestBody Entrada entrada) {
         var t = entrada.validar();
-        verificar(db.update("UPDATE transacoes SET descricao=?, valor=?, tipo=?, categoria=?, data=? WHERE id=?",
-                t.descricao(), t.valor(), t.tipo(), t.categoria(), t.data(), id));
+        verificar(db.update("UPDATE transacoes SET descricao=?, valor=?, tipo=?, categoria=?, data=? WHERE id=? AND usuario=?",
+                t.descricao(), t.valor(), t.tipo(), t.categoria(), t.data(), id, conta.getName()));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void excluir(@PathVariable long id) {
-        verificar(db.update("DELETE FROM transacoes WHERE id=?", id));
+    public void excluir(Principal conta, @PathVariable long id) {
+        verificar(db.update("DELETE FROM transacoes WHERE id=? AND usuario=?", id, conta.getName()));
     }
 
     private void verificar(int alteradas) {

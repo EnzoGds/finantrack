@@ -86,7 +86,9 @@ export DB_PASSWORD
 java -jar target/finantrack-1.0.0-web.jar
 ```
 
-Open http://127.0.0.1:8080. The table is created automatically. Override DB_USER and DB_URL for other PostgreSQL settings. The dashboard starts with a separate database and does not import or modify console files. Keep the service on loopback for single-user use. There is no authentication.
+Open http://127.0.0.1:8080. The table is created automatically. Override DB_USER and DB_URL for other PostgreSQL settings. The dashboard starts with a separate database and does not import or modify console files. Keep the service on loopback for single-user use. Create an account on the sign-in page. Spring Security uses session cookies, CSRF protection and BCrypt. Each account sees only its own records. Previously unassigned database records stay private and inaccessible until manually attributed by a database administrator. The console remains independent. This local application is not configured for public production use.
+
+Click a category or month in the charts to filter the statement. Use Limpar filtros to reset the view.
 
 Use GET /api/transacoes?mes=2026-12&categoria=mercado (both filters optional), POST /api/transacoes, PUT /api/transacoes/{id} or DELETE /api/transacoes/{id}. Example JSON for POST and PUT:
 

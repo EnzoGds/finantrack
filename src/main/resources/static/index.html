@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="style.css">
 <script defer src="app.js"></script>
 <main>
-<header><strong>◩ FinanTrack</strong><button id="novo">+ Nova transação</button></header>
+<header><strong>◩ FinanTrack</strong><div><button class="leve" id="sair">Sair</button> <button id="novo">+ Nova transação</button></div></header>
 <h1>Visão geral</h1>
 <div class="filtros">
 <label>Mês<input type="month" id="mes"></label>
@@ -18,6 +18,12 @@
 <article>Receitas<b id="receitas">—</b></article>
 <article>Despesas<b id="despesas">—</b></article>
 </section>
+<div class="graficos">
+<article><h2>Gastos por categoria</h2><small>Selecione uma categoria para filtrar</small>
+<div class="pizza"><div id="anel"></div><div id="legenda"></div></div></article>
+<article><h2>Fluxo mensal</h2><small>Receitas e despesas · selecione um mês</small>
+<div id="barras"></div></article>
+</div>
 <h2>Extrato</h2>
 <p role="status" id="estado"></p>
 <div id="lista"></div>
