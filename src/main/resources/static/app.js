@@ -42,18 +42,39 @@ function linha(item, centavos) {
     editar.onclick = () => abrir(item);
     const excluir = document.createElement('button');
     excluir.textContent = 'Excluir';
-    excluir.onclick = async () => {
-        if (!confirm('Excluir ' + item.descricao + '?')) return;
+    excluir.onclick = () => pedirExclusao(item, centavos);
+    row.append(info, valor, editar, excluir);
+    return row;
+}
+
+const remover = el('remover');
+const confirmar = el('confirmar');
+const voltar = el('voltar');
+voltar.onclick = () => remover.close();
+remover.oncancel = event => {
+    if (confirmar.disabled) event.preventDefault();
+};
+
+function pedirExclusao(item, centavos) {
+    el('resumo').textContent = item.descricao + ' · ' + reais(centavos) +
+        ' · ' + item.data.split('-').reverse().join('/');
+    el('falha').textContent = '';
+    confirmar.onclick = async () => {
+        confirmar.disabled = voltar.disabled = true;
+        confirmar.textContent = 'Excluindo…';
         try {
             const resposta = await requisicao(api + '/' + item.id, {method:'DELETE'});
             if (!resposta.ok) throw Error();
-            carregar();
+            remover.close();
+            await carregar();
         } catch {
-            el('estado').textContent = 'Não foi possível confirmar a exclusão. Atualize o extrato.';
+            el('falha').textContent = 'Não foi possível confirmar a exclusão. Atualize o extrato.';
+        } finally {
+            confirmar.disabled = voltar.disabled = false;
+            confirmar.textContent = 'Excluir';
         }
     };
-    row.append(info, valor, editar, excluir);
-    return row;
+    remover.showModal();
 }
 
 async function carregar() {
