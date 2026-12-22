@@ -78,25 +78,30 @@ function pedirExclusao(item, centavos) {
 }
 
 let transacoes = [];
-function atualizarMeses() {
-    const seletor = el('mes');
+const nomesMeses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+nomesMeses.forEach((nome, i) => el('mes').add(new Option(nome, String(i + 1).padStart(2, '0'))));
+
+function atualizarAnos() {
+    const seletor = el('ano');
     const anterior = seletor.value;
-    const meses = new Set(transacoes.map(item => item.data.slice(0, 7)));
-    seletor.replaceChildren(new Option('Todos os meses', ''));
-    const nomes = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-        'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-    for (const chave of [...meses].sort().reverse()) {
-        const [ano, mes] = chave.split('-');
-        seletor.add(new Option(nomes[Number(mes) - 1] + ' de ' + ano, chave));
-    }
-    seletor.value = meses.has(anterior) ? anterior : '';
+    const anos = new Set(transacoes.map(item => item.data.slice(0, 4)));
+    const atual = new Date().getFullYear();
+    for (let ano = atual - 5; ano <= atual + 5; ano++) anos.add(String(ano));
+    if (anterior) anos.add(anterior);
+    seletor.replaceChildren(new Option('Todos os anos', ''));
+    for (const ano of [...anos].sort().reverse()) seletor.add(new Option(ano, ano));
+    seletor.value = anterior;
 }
 
 function filtrar() {
     const mes = el('mes').value;
+    const ano = el('ano').value;
     const busca = el('busca').value.trim().toLowerCase();
     const itens = transacoes.filter(t =>
-        (!mes || t.data.slice(0, 7) === mes) && t.categoria.toLowerCase().includes(busca));
+        (!ano || t.data.slice(0, 4) === ano) &&
+        (!mes || t.data.slice(5, 7) === mes) &&
+        t.categoria.toLowerCase().includes(busca));
     el('lista').replaceChildren();
     graficos(itens);
     let receitas = 0n, despesas = 0n;
@@ -122,7 +127,7 @@ async function carregar() {
         const itens = await resposta.json();
         if (atual !== consulta) return;
         transacoes = itens;
-        atualizarMeses();
+        atualizarAnos();
         filtrar();
         return true;
     } catch {
@@ -154,9 +159,9 @@ form.onsubmit = async event => {
 };
 el('novo').onclick = () => abrir();
 el('cancelar').onclick = () => modal.close();
-el('mes').onchange = el('busca').oninput = filtrar;
+el('ano').onchange = el('mes').onchange = el('busca').oninput = filtrar;
 el('limpar').onclick = () => {
-    el('mes').value = el('busca').value = '';
+    el('ano').value = el('mes').value = el('busca').value = '';
     filtrar();
 };
 const cores = ['#126851','#e49350','#7088cb','#a36598','#90b995','#ac704e'];
@@ -211,7 +216,11 @@ function graficos(itens) {
             barra.setAttribute('aria-label', tipo + ' ' + reais(valor));
             botao.append(barra);
         }
-        botao.onclick = () => { el('mes').value = mes; filtrar(); };
+        botao.onclick = () => {
+            el('ano').value = mes.slice(0, 4);
+            el('mes').value = mes.slice(5, 7);
+            filtrar();
+        };
         el('barras').append(botao);
     }
     if (!meses.size) el('barras').textContent = 'Sem movimentações';

@@ -46,3 +46,9 @@ small[hidden] { display:none }
 #remover footer { display:flex; gap:10px; justify-content:flex-end; margin-top:22px; flex-wrap:wrap }
 #confirmar { background:#b43325 }
 #remover button:disabled { opacity:.65; cursor:wait }
+
+@media (max-width: 540px) {
+    .filtros { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) }
+    .filtros select { padding-inline:7px }
+    .filtros label:nth-child(3), .filtros button { grid-column:1 / -1 }
+}
